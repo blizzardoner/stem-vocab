@@ -1,0 +1,25 @@
+{
+  "name": "NorthStar STEM · Year 9–10 科学数学词库",
+  "short_name": "STEM Vocab",
+  "description": "Local-first Year 9 & Year 10 Science and Mathematics vocabulary trainer with meanings, contextual sentences, and spaced review.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f8fc",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
