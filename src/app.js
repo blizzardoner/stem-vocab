@@ -69,17 +69,32 @@ function getActivePack() {
     return {
       key: `daily:${todayKey}`,
       title: `今日词包 · 第 ${pack.packIndex + 1} / ${pack.totalPacks} 组`,
-      subtitle: `${todayKey} · 覆盖 Year 9–10 科学 & 数学核心词（完整轮换不重复）`,
+      subtitle: `${todayKey} · 覆盖 Year 9–10 科学、数学与考题核心词（60 天完整轮换不重复）`,
       words: pack.words,
       isDaily: true
     };
   }
-  const ch = CHAPTER_MAP[ui.activePackMode] || CHAPTERS[0];
+  const [chapterId, partStr] = String(ui.activePackMode).split(':part:');
+  const ch = CHAPTER_MAP[chapterId] || CHAPTERS[0];
+  const allChapterWords = WORDS_BY_CHAPTER[ch.id] || [];
+  const partNum = Number(partStr);
+  if (Number.isInteger(partNum) && partNum >= 1) {
+    const start = (partNum - 1) * 8;
+    const slice = allChapterWords.slice(start, start + 8);
+    return {
+      key: `chapter:${ch.id}:part:${partNum}`,
+      title: `${ch.zhTitle} · 第 ${partNum} 组`,
+      subtitle: `${ch.title} · 第 ${start + 1}–${start + slice.length} 词（共 ${slice.length} 词精学包）`,
+      words: slice,
+      isDaily: false,
+      chapter: ch
+    };
+  }
   return {
     key: `chapter:${ch.id}`,
     title: `${ch.title} · ${ch.zhTitle}`,
-    subtitle: `${ch.subjectLabel} · ${ch.year} · 共 ${(WORDS_BY_CHAPTER[ch.id] || []).length} 个高频术语`,
-    words: WORDS_BY_CHAPTER[ch.id] || [],
+    subtitle: `${ch.subjectLabel} · ${ch.year} · 共 ${allChapterWords.length} 个高频术语`,
+    words: allChapterWords,
     isDaily: false,
     chapter: ch
   };
@@ -567,17 +582,30 @@ function renderTodayTab(stats) {
 function renderLibraryResultsHtml() {
   const filtered = filterWords(ALL_WORDS, state, ui.filters);
   const activeChapter = ui.filters.chapterId !== 'all' ? CHAPTER_MAP[ui.filters.chapterId] : null;
+  const chapterTotal = activeChapter ? (WORDS_BY_CHAPTER[activeChapter.id] || []).length : 0;
+  const partCount = activeChapter ? Math.ceil(chapterTotal / 8) : 0;
 
   return `
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
-      <span style="font-size:14px;font-weight:700;color:var(--ink-secondary)">
-        共找到 ${filtered.length} / ${ALL_WORDS.length} 个词条
-      </span>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+        <span style="font-size:14px;font-weight:700;color:var(--ink-secondary)">
+          共找到 ${filtered.length} / ${ALL_WORDS.length} 个词条
+        </span>
+      </div>
       ${
         activeChapter
-          ? `<button type="button" class="btn btn-primary" data-action="switch-pack" data-pack="${escapeHtml(activeChapter.id)}">
-               ✦ 精学本章全部 16 词
-             </button>`
+          ? `<div class="filter-row" aria-label="本章分组精学">
+               ${Array.from({ length: partCount }, (_, idx) => {
+                 const p = idx + 1;
+                 const from = idx * 8 + 1;
+                 const to = Math.min(chapterTotal, p * 8);
+                 return `
+                   <button type="button" class="btn btn-soft" data-action="switch-pack" data-pack="${escapeHtml(activeChapter.id)}:part:${p}">
+                     ✦ 第 ${p} 组 (${from}–${to})
+                   </button>
+                 `;
+               }).join('')}
+             </div>`
           : ''
       }
     </div>
@@ -625,12 +653,15 @@ function renderLibraryResultsHtml() {
 function renderLibraryTab(stats) {
   const chaptersToShow =
     ui.filters.subject === 'all' ? CHAPTERS : CHAPTERS.filter((c) => c.subject === ui.filters.subject);
+  const mathsCount = ALL_WORDS.filter((w) => w.subject === 'maths').length;
+  const scienceCount = ALL_WORDS.filter((w) => w.subject === 'science').length;
+  const skillsCount = ALL_WORDS.filter((w) => w.subject === 'skills').length;
 
   return `
     <section class="hero-card">
       <span class="eyebrow">📚 Complete Year 9–10 STEM Lexicon</span>
       <h1 class="hero-title">全量科学 & 数学词库（${ALL_WORDS.length} 词）</h1>
-      <p class="hero-desc">按澳洲 Year 9–10 课程划分为 10 大章节（数学 5 章 + 科学 5 章），支持中英文检索、例句查看与整章精学。</p>
+      <p class="hero-desc">按澳洲 Year 9–10 课程划分为 ${CHAPTERS.length} 大章节（数学 5 章 + 科学 5 章 + 考题与实验 2 章），支持中英文检索与 8 词分组精学。</p>
     </section>
 
     <section class="filter-panel" aria-label="词库筛选">
@@ -638,19 +669,35 @@ function renderLibraryTab(stats) {
         id="library-search"
         type="search"
         class="search-input"
-        placeholder="搜索英文术语、中文释义、公式或例句（如 hypotenuse / 光合作用 / V=IR）"
+        placeholder="搜索英文术语、中文释义、公式或例句（如 hypotenuse / Punnett / justify / V=IR）"
         value="${escapeHtml(ui.filters.query)}"
         aria-label="搜索词汇"
       />
       <div class="filter-row" role="group" aria-label="按学科筛选">
         ${[
-          ['all', '全部学科 (160)'],
-          ['maths', 'Mathematics 数学 (80)'],
-          ['science', 'Science 科学 (80)']
+          ['all', `全部学科 (${ALL_WORDS.length})`],
+          ['maths', `Mathematics 数学 (${mathsCount})`],
+          ['science', `Science 科学 (${scienceCount})`],
+          ['skills', `Exam & Lab 考题实验 (${skillsCount})`]
         ]
           .map(
             ([val, label]) => `
             <button type="button" class="chip-btn ${ui.filters.subject === val ? 'is-active' : ''}" data-action="filter-subject" data-value="${val}">
+              ${label}
+            </button>
+          `
+          )
+          .join('')}
+      </div>
+      <div class="filter-row" role="group" aria-label="按年级筛选">
+        ${[
+          ['all', '全部年级'],
+          ['Year 9', 'Year 9'],
+          ['Year 10', 'Year 10']
+        ]
+          .map(
+            ([val, label]) => `
+            <button type="button" class="chip-btn ${ui.filters.year === val ? 'is-active' : ''}" data-action="filter-year" data-value="${val}">
               ${label}
             </button>
           `
@@ -685,7 +732,7 @@ function renderLibraryTab(stats) {
       >
         <span class="chapter-icon">All</span>
         <span class="chapter-info">
-          <div class="chapter-name">全部 10 个章节</div>
+          <div class="chapter-name">全部 ${CHAPTERS.length} 个章节</div>
           <div class="chapter-meta">已掌握 ${stats.masteredCount}/${stats.totalWords}</div>
         </span>
       </button>
@@ -877,10 +924,10 @@ function renderProgressTab(stats) {
         </div>
       </div>
 
-      <h2 style="margin:18px 0 6px;font-size:18px">10 个章节掌握进度</h2>
+      <h2 style="margin:18px 0 6px;font-size:18px">${CHAPTERS.length} 个章节掌握进度</h2>
       <div class="chapter-progress-list">
         ${CHAPTERS.map((ch) => {
-          const p = stats.byChapter[ch.id] || { total: 16, mastered: 0, studied: 0 };
+          const p = stats.byChapter[ch.id] || { total: 40, mastered: 0, studied: 0 };
           const pct = Math.round((p.mastered / p.total) * 100);
           return `
             <div class="chapter-prog-item">
@@ -1103,6 +1150,11 @@ root.addEventListener('click', (event) => {
 
     case 'filter-status':
       ui.filters.status = target.dataset.value;
+      render();
+      break;
+
+    case 'filter-year':
+      ui.filters.year = target.dataset.value;
       render();
       break;
 

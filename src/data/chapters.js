@@ -128,6 +128,32 @@ export const CHAPTERS = [
     tint: '#FFF1F2',
     icon: '🔬',
     description: 'Variables, experimental design, accuracy, precision, error, and evidence.'
+  },
+  {
+    id: 'stem-exam-verbs',
+    subject: 'skills',
+    subjectLabel: 'Exam & Lab',
+    subjectZh: '考题与实验',
+    title: 'Exam Command & Reasoning Verbs',
+    zhTitle: '考题指令与科学推理词',
+    year: 'Year 9–10',
+    accent: '#C026D3',
+    tint: '#FDF4FF',
+    icon: '✎',
+    description: 'High-stakes Australian exam instructions: analyse, justify, deduce, sketch, hence, exact value.'
+  },
+  {
+    id: 'stem-lab-units',
+    subject: 'skills',
+    subjectLabel: 'Exam & Lab',
+    subjectZh: '考题与实验',
+    title: 'Lab Apparatus, Units & Graphs',
+    zhTitle: '实验器材、单位与图表术语',
+    year: 'Year 9–10',
+    accent: '#EA580C',
+    tint: '#FFF7ED',
+    icon: '⚖',
+    description: 'Laboratory glassware, instruments, solutions, SI units, metric prefixes, and graph axes.'
   }
 ];
 

@@ -104,11 +104,21 @@ try {
   assert.match(await completeBtn.textContent(), /已完成本组打卡/);
   console.log('PASS full daily flow (8 cards + 8 quiz + completion gate)');
 
-  // 6. Test Library tab: 160 words, search keeps focus, open detail modal
+  // 6. Test Library tab: 480 words, Exam & Lab filter, Year filter, chapter micro-pack, search keeps focus, open detail modal
   await page.locator('.bottom-nav [data-action="nav"][data-tab="library"]').click();
   await checkMobileGeometry('library');
-  assert.match(await page.locator('.hero-title').textContent(), /160/);
+  assert.match(await page.locator('.hero-title').textContent(), /480/);
   if (TAKE_SHOTS) await page.screenshot({ path: 'qa-mobile-library.png' });
+
+  await page.locator('[data-action="filter-subject"][data-value="skills"]').click();
+  assert.equal(await page.locator('#library-results .word-row-card').count(), 80);
+  await page.locator('[data-action="filter-chapter"][data-value="stem-exam-verbs"]').click();
+  assert.equal(await page.locator('[data-action="switch-pack"]').count(), 5);
+  await page.locator('[data-action="filter-subject"][data-value="all"]').click();
+  await page.locator('[data-action="filter-chapter"][data-value="all"]').click();
+  await page.locator('[data-action="filter-year"][data-value="Year 9"]').click();
+  assert.ok((await page.locator('#library-results .word-row-card').count()) > 100);
+  await page.locator('[data-action="filter-year"][data-value="all"]').click();
 
   const searchInput = page.locator('#library-search');
   await searchInput.fill('hypotenuse');
@@ -118,7 +128,7 @@ try {
   await page.locator('.modal-sheet').waitFor();
   assert.match(await page.locator('.modal-sheet .word-title').textContent(), /hypotenuse/i);
   await page.locator('[data-action="close-modal"]').click();
-  console.log('PASS library 160-word search, focus retention, and detail modal');
+  console.log('PASS library 480-word search, filters, micro-packs, and detail modal');
 
   // 7. Test Review tab: saved word appears, reveal and rate 'remembered', persists across reload
   await page.locator('.bottom-nav [data-action="nav"][data-tab="review"]').click();
